@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ============================================================
+     EDIT HERE: this is the browser-tab title. Change the words
+     between the tags below to rename the page.
+     ============================================================ -->
+<title>Beyond the Terminal</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#faf7f2;
+    --surface:#ffffff;
+    --surface-sunken:#f1ece3;
+    --text:#2b2520;
+    --text-dim:#766e63;
+    --border:#e4ddd1;
+    --accent:#c75d3c;
+    --accent-ink:#ffffff;
+    --good:#4c7a4a;
+    --warn:#b8862f;
+
+    --c1:#c75d3c;
+    --c2:#2f6f6a;
+    --c3:#e0a62e;
+    --c4:#5b6ca8;
+    --c5:#8a9a4e;
+    --c6:#a8577b;
+    --c7:#9a8f80;
+
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1b1815; --surface:#252019; --surface-sunken:#2f2920;
+      --text:#f2ece2; --text-dim:#b3a99a; --border:#3c352a;
+      --accent:#e07a54; --accent-ink:#1b1815; --good:#7fbf7a; --warn:#e0b25c;
+      --c1:#e07a54; --c2:#4e9a94; --c3:#edbb4e; --c4:#7d90cf; --c5:#aac06c; --c6:#cd80a3; --c7:#b7ac9c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1b1815; --surface:#252019; --surface-sunken:#2f2920;
+    --text:#f2ece2; --text-dim:#b3a99a; --border:#3c352a;
+    --accent:#e07a54; --accent-ink:#1b1815; --good:#7fbf7a; --warn:#e0b25c;
+    --c1:#e07a54; --c2:#4e9a94; --c3:#edbb4e; --c4:#7d90cf; --c5:#aac06c; --c6:#cd80a3; --c7:#b7ac9c;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100%;
+    padding:24px 16px 48px;
+    display:flex;
+    justify-content:center;
+  }
+  .page{width:100%;max-width:480px;}
+  .hidden{display:none !important;}
+
+  header.top{text-align:center;margin-bottom:20px;}
+  header.top h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:28px;
+    margin:0 0 6px;
+    text-wrap:balance;
+  }
+  header.top p{margin:0;color:var(--text-dim);font-size:14px;line-height:1.5;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:16px;
+  }
+
+  .chart-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  canvas#chart{display:block;max-width:100%;}
+  .total-pill{
+    font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;
+    background:var(--surface-sunken);color:var(--text-dim);
+    font-variant-numeric:tabular-nums;transition:background .2s, color .2s;
+  }
+  .total-pill.good{color:var(--good);}
+  .total-pill.warn{color:var(--warn);}
+
+  .cats{display:flex;flex-direction:column;gap:2px;}
+  .cat-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);}
+  .cat-row:last-child{border-bottom:none;}
+  .swatch{width:14px;height:14px;border-radius:4px;flex:none;}
+  .cat-main{flex:1;min-width:0;}
+  .cat-label{
+    font-size:15px;font-weight:600;font-family:inherit;color:var(--text);
+    background:transparent;border:none;padding:0;text-align:left;cursor:pointer;
+    display:flex;align-items:center;gap:6px;
+  }
+  .cat-label::after{
+    content:"";
+    width:14px;height:14px;flex:none;border-radius:999px;
+    border:1.5px solid var(--text-dim);
+    font-size:10px;line-height:11px;color:var(--text-dim);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cat-label[aria-expanded="false"]::after{content:"i";}
+  .cat-label[aria-expanded="true"]::after{content:"\2212";}
+  .cat-desc{
+    margin-top:4px;font-size:12.5px;line-height:1.45;color:var(--text-dim);
+    max-width:30ch;
+  }
+
+  .stepper{display:flex;align-items:center;gap:8px;flex:none;}
+  .stepper button{
+    width:32px;height:32px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-sunken);color:var(--text);font-size:17px;line-height:1;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;
+  }
+  .stepper button:active{background:var(--border);}
+  .stepper .val{width:46px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}
+
+  .hint{font-size:12.5px;color:var(--text-dim);text-align:center;margin-top:4px;}
+  .hint a{color:var(--text-dim);}
+
+  footer.foot{text-align:center;margin-top:8px;}
+  footer.foot a{font-size:12.5px;color:var(--text-dim);text-decoration:none;border-bottom:1px dotted var(--border);}
+
+  .host-card{text-align:center;padding:36px 24px;}
+  .host-card h1{font-family:var(--font-display);font-weight:600;font-size:24px;margin:0 0 8px;}
+  .host-card p{color:var(--text-dim);font-size:14px;margin:0 0 24px;}
+  #qrcode{display:inline-block;padding:16px;background:#ffffff;border-radius:16px;line-height:0;}
+  .host-url{margin-top:18px;font-size:13px;color:var(--text-dim);word-break:break-all;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ===== Participant view ===== -->
+  <div id="formView">
+    <header class="top">
+      <!-- EDIT HERE: the headline and intro text shown on screen -->
+      <h1>Beyond the Terminal</h1>
+      <p>Where does your time really go? Sketch a baseline of your current workload across five core segments. Tap a segment's name for what it covers, and + / − to set its share.</p>
+    </header>
+
+    <div class="card">
+      <div class="chart-wrap">
+        <canvas id="chart" width="260" height="260"></canvas>
+        <div class="total-pill" id="totalPill">100% allocated</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cats" id="catList"></div>
+    </div>
+
+    <p class="hint">This chart is just for you to look at and talk through &mdash; nothing is saved or sent anywhere.</p>
+
+    <footer class="foot">
+      <a href="#host" id="hostLink">Hosting this event? Show the QR code</a>
+    </footer>
+  </div>
+
+  <!-- ===== Host / QR view ===== -->
+  <div id="hostView" class="hidden">
+    <div class="card host-card">
+      <h1>Scan to join in</h1>
+      <p>Everyone points their phone camera here, then fills in their own pie chart.</p>
+      <div id="qrcode"></div>
+      <div class="host-url" id="hostUrl"></div>
+    </div>
+    <footer class="foot">
+      <a href="#">Back to the form</a>
+    </footer>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     EDIT HERE: the list of categories.
+     - label:       the name shown on screen
+     - description: the short one-line explainer, revealed when
+                     someone taps the label (edit or remove freely)
+     - percent:     the starting value, as a percentage (0-100)
+     - color:       which swatch color (see --c1 … --c7 above)
+     The five starting values below split evenly (20% each).
+     If you add, remove, or rename rows, they don't have to sum
+     to 100 — the chart always fills the full circle based on
+     each row's share of the total.
+     ============================================================ */
+  var CATS = [
+    { id:"writing",  label:"Writing / Admin", color:"var(--c1)", percent:20,
+      description:"Grant writing, paper drafting, administrative overhead, and regulatory compliance (GDPR, ethics forms, MTAs)." },
+    { id:"research", label:"Pure Research", color:"var(--c2)", percent:20,
+      description:"Core execution: algorithm development, statistical modeling, writing scripts, running analytical pipelines." },
+    { id:"stakeholder", label:"Stakeholder Interactions", color:"var(--c3)", percent:20,
+      description:"Meetings and exchanges with wet-lab collaborators, clinicians, department heads, industry partners, and funders." },
+    { id:"upskilling", label:"Up-skilling", color:"var(--c4)", percent:20,
+      description:"Learning new workflow engines, staying current on AI tools, attending workshops, and mentoring team members." },
+    { id:"service", label:"Service Provision", color:"var(--c5)", percent:20,
+      description:"Core facility ticketing, user support, maintaining shared pipelines, routine analyses for collaborators, FAIR data stewardship." }
+  ];
+  var STEP = 1, MAX_P = 100;
+
+  function resolveColor(token){
+    return getComputedStyle(document.documentElement).getPropertyValue(token.replace('var(','').replace(')','')).trim() || "#999";
+  }
+
+  function fmt(n){ return Math.round(n).toString(); }
+
+  function totalPercent(){
+    var t = 0;
+    for (var i=0;i<CATS.length;i++) t += CATS[i].percent;
+    return t;
+  }
+
+  function renderTotal(){
+    var t = totalPercent();
+    var pill = document.getElementById('totalPill');
+    pill.textContent = fmt(t) + "% allocated";
+    pill.classList.remove('good','warn');
+    if (Math.abs(t-100) < 0.01) pill.classList.add('good');
+    else pill.classList.add('warn');
+  }
+
+  function renderChart(){
+    var canvas = document.getElementById('chart');
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var size = 260;
+    canvas.width = size*dpr;
+    canvas.height = size*dpr;
+    canvas.style.width = size+"px";
+    canvas.style.height = size+"px";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,size,size);
+
+    var cx = size/2, cy = size/2, r = size/2 - 10, inner = r*0.55;
+    var sum = 0;
+    for (var i=0;i<CATS.length;i++) sum += CATS[i].percent;
+
+    if (sum <= 0){
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.fillStyle = resolveColor('var(--surface-sunken)');
+      ctx.fill();
+      return;
+    }
+
+    var start = -Math.PI/2;
+    for (var j=0;j<CATS.length;j++){
+      var cat = CATS[j];
+      if (cat.percent <= 0) continue;
+      var frac = cat.percent/sum;
+      var end = start + frac*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,start,end);
+      ctx.closePath();
+      ctx.fillStyle = resolveColor(cat.color);
+      ctx.fill();
+      start = end;
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx,cy,inner,0,Math.PI*2);
+    ctx.fillStyle = resolveColor('var(--surface)');
+    ctx.fill();
+
+    var biggest = CATS.slice().sort(function(a,b){return b.percent-a.percent;})[0];
+    var label = biggest.custom ? (biggest.labelValue || biggest.placeholder) : biggest.label;
+    ctx.fillStyle = resolveColor('var(--text)');
+    ctx.textAlign = 'center';
+    ctx.font = "600 15px 'Inter', sans-serif";
+    ctx.fillText(Math.round(biggest.percent/sum*100)+"%", cx, cy-2);
+    ctx.fillStyle = resolveColor('var(--text-dim)');
+    ctx.font = "500 11px 'Inter', sans-serif";
+    ctx.fillText(label.length>14 ? label.slice(0,13)+'…' : label, cx, cy+14);
+  }
+
+  function renderAll(){
+    renderTotal();
+    renderChart();
+    var rows = document.querySelectorAll('.cat-row');
+    rows.forEach(function(row){
+      var id = row.getAttribute('data-id');
+      var cat = CATS.filter(function(c){return c.id===id;})[0];
+      row.querySelector('.val').textContent = fmt(cat.percent)+"%";
+    });
+  }
+
+  function buildList(){
+    var list = document.getElementById('catList');
+    CATS.forEach(function(cat){
+      var row = document.createElement('div');
+      row.className = 'cat-row';
+      row.setAttribute('data-id', cat.id);
+
+      var swatch = document.createElement('div');
+      swatch.className = 'swatch';
+      swatch.style.background = cat.color;
+      row.appendChild(swatch);
+
+      var main = document.createElement('div');
+      main.className = 'cat-main';
+
+      var label = document.createElement('button');
+      label.type = 'button';
+      label.className = 'cat-label';
+      label.textContent = cat.label;
+      main.appendChild(label);
+
+      if (cat.description){
+        var desc = document.createElement('div');
+        desc.className = 'cat-desc hidden';
+        desc.textContent = cat.description;
+        main.appendChild(desc);
+
+        label.setAttribute('aria-expanded', 'false');
+        label.addEventListener('click', function(btn, d){
+          return function(){
+            var open = !d.classList.contains('hidden');
+            d.classList.toggle('hidden');
+            btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+          };
+        }(label, desc));
+      }
+      row.appendChild(main);
+
+      var stepper = document.createElement('div');
+      stepper.className = 'stepper';
+
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.textContent = '−';
+      minus.setAttribute('aria-label', 'Decrease ' + (cat.label||'Other') + ' percent');
+      minus.addEventListener('click', function(){
+        cat.percent = Math.max(0, Math.round(cat.percent - STEP));
+        renderAll();
+      });
+
+      var val = document.createElement('div');
+      val.className = 'val';
+
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', 'Increase ' + (cat.label||'Other') + ' percent');
+      plus.addEventListener('click', function(){
+        cat.percent = Math.min(MAX_P, Math.round(cat.percent + STEP));
+        renderAll();
+      });
+
+      stepper.appendChild(minus);
+      stepper.appendChild(val);
+      stepper.appendChild(plus);
+      row.appendChild(stepper);
+
+      list.appendChild(row);
+    });
+  }
+
+  function showQR(){
+    var box = document.getElementById('qrcode');
+    box.innerHTML = '';
+    var url = window.location.href.split('#')[0];
+    document.getElementById('hostUrl').textContent = url;
+    try {
+      new QRCode(box, {
+        text: url,
+        width: 220,
+        height: 220,
+        colorDark: "#1b1815",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch(e){
+      box.textContent = "Couldn't generate a QR code here — share this link instead:";
+    }
+  }
+
+  function route(){
+    var isHost = window.location.hash === '#host';
+    document.getElementById('formView').classList.toggle('hidden', isHost);
+    document.getElementById('hostView').classList.toggle('hidden', !isHost);
+    if (isHost) showQR();
+  }
+
+  window.addEventListener('hashchange', route);
+
+  buildList();
+  renderAll();
+  route();
+})();
+</script>
+</body>
+</html>
