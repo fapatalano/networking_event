@@ -27,10 +27,10 @@
     --good:#4c7a4a;
     --warn:#b8862f;
 
-    --c1:#c75d3c;
+    --c1:#e71d36;
     --c2:#2f6f6a;
     --c3:#e0a62e;
-    --c4:#5b6ca8;
+    --c4:#3a86ff;
     --c5:#8a9a4e;
     --c6:#a8577b;
     --c7:#9a8f80;
@@ -43,7 +43,7 @@
       --bg:#1b1815; --surface:#252019; --surface-sunken:#2f2920;
       --text:#f2ece2; --text-dim:#b3a99a; --border:#3c352a;
       --accent:#e07a54; --accent-ink:#1b1815; --good:#7fbf7a; --warn:#e0b25c;
-      --c1:#e07a54; --c2:#4e9a94; --c3:#edbb4e; --c4:#7d90cf; --c5:#aac06c; --c6:#cd80a3; --c7:#b7ac9c;
+      --c1:#e71d36; --c2:#2ec4b6; --c3:#ffbe0b; --c4:#3a86ff; --c5:#76cd65; --c6:#cd80a3; --c7:#b7ac9c;
       color-scheme: dark;
     }
   }
@@ -88,7 +88,32 @@
   }
 
   .chart-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;}
-  canvas#chart{display:block;max-width:100%;}
+
+  .jar-wrap{display:flex;flex-direction:column;align-items:center;}
+  .jar-lid{
+    width:76px;height:16px;background:var(--text-dim);border-radius:7px 7px 0 0;
+    margin-bottom:-3px;position:relative;z-index:1;
+  }
+  .jar-body{
+    width:160px;height:300px;border:2px solid var(--text);
+    border-radius:16px 16px 34px 34px;overflow:hidden;
+    display:flex;flex-direction:column;background:var(--surface);
+  }
+  .jar-empty{
+    flex-shrink:0;
+    background-image:repeating-linear-gradient(135deg, var(--surface-sunken), var(--surface-sunken) 7px, var(--border) 7px, var(--border) 14px);
+    transition:flex-grow .25s ease;
+  }
+  .jar-seg{
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    min-height:0;overflow:hidden;transition:flex-grow .25s ease;
+  }
+  .jar-seg-label{
+    font-size:12px;font-weight:700;color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.35);
+    font-variant-numeric:tabular-nums;
+    opacity:0;transition:opacity .15s ease;
+  }
   .total-pill{
     font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;
     background:var(--surface-sunken);color:var(--text-dim);
@@ -128,7 +153,22 @@
     display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;
   }
   .stepper button:active{background:var(--border);}
-  .stepper .val{width:46px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .stepper .val{
+    width:46px;text-align:center;font-size:14px;font-weight:600;
+    font-variant-numeric:tabular-nums;
+  }
+  .stepper input.val{
+    font-family:inherit;color:var(--text);background:var(--surface-sunken);
+    border:1px solid var(--border);border-radius:8px;padding:6px 2px;
+    -moz-appearance:textfield;
+  }
+  .stepper input.val::-webkit-outer-spin-button,
+  .stepper input.val::-webkit-inner-spin-button{
+    -webkit-appearance:none;margin:0;
+  }
+  .stepper input.val:focus{
+    outline:none;border-color:var(--accent);background:var(--surface);
+  }
 
   .hint{font-size:12.5px;color:var(--text-dim);text-align:center;margin-top:4px;}
   .hint a{color:var(--text-dim);}
@@ -151,12 +191,15 @@
     <header class="top">
       <!-- EDIT HERE: the headline and intro text shown on screen -->
       <h1>Beyond the Terminal</h1>
-      <p>Where does your time really go? Sketch a baseline of your current workload across five core segments. Tap a segment's name for what it covers, and + / − to set its share.</p>
+      <p>Where does your time really go? Fill the jar with your current workload across five core segments.</p>
     </header>
 
     <div class="card">
       <div class="chart-wrap">
-        <canvas id="chart" width="260" height="260"></canvas>
+        <div class="jar-wrap">
+          <div class="jar-lid"></div>
+          <div class="jar-body" id="jar"></div>
+        </div>
         <div class="total-pill" id="totalPill">100% allocated</div>
       </div>
     </div>
@@ -165,10 +208,8 @@
       <div class="cats" id="catList"></div>
     </div>
 
-    <p class="hint">This chart is just for you to look at and talk through &mdash; nothing is saved or sent anywhere.</p>
-
     <footer class="foot">
-      <a href="#host" id="hostLink">Hosting this event? Show the QR code</a>
+      <a href="#host" id="hostLink">Do you want to share? Show the QR code</a>
     </footer>
   </div>
 
@@ -176,7 +217,7 @@
   <div id="hostView" class="hidden">
     <div class="card host-card">
       <h1>Scan to join in</h1>
-      <p>Everyone points their phone camera here, then fills in their own pie chart.</p>
+      <p>Everyone points their phone camera here, then fills in their own jar.</p>
       <div id="qrcode"></div>
       <div class="host-url" id="hostUrl"></div>
     </div>
@@ -205,7 +246,7 @@
      ============================================================ */
   var CATS = [
     { id:"writing",  label:"Writing / Admin", color:"var(--c1)", percent:20,
-      description:"Grant writing, paper drafting, administrative overhead, and regulatory compliance (GDPR, ethics forms, MTAs)." },
+      description:"Grant writing, paper drafting, administrative overhead." },
     { id:"research", label:"Pure Research", color:"var(--c2)", percent:20,
       description:"Core execution: algorithm development, statistical modeling, writing scripts, running analytical pipelines." },
     { id:"stakeholder", label:"Stakeholder Interactions", color:"var(--c3)", percent:20,
@@ -213,13 +254,9 @@
     { id:"upskilling", label:"Up-skilling", color:"var(--c4)", percent:20,
       description:"Learning new workflow engines, staying current on AI tools, attending workshops, and mentoring team members." },
     { id:"service", label:"Service Provision", color:"var(--c5)", percent:20,
-      description:"Core facility ticketing, user support, maintaining shared pipelines, routine analyses for collaborators, FAIR data stewardship." }
+      description:"Core facility ticketing, user support, maintaining shared pipelines, routine analyses for collaborators." }
   ];
   var STEP = 1, MAX_P = 100;
-
-  function resolveColor(token){
-    return getComputedStyle(document.documentElement).getPropertyValue(token.replace('var(','').replace(')','')).trim() || "#999";
-  }
 
   function fmt(n){ return Math.round(n).toString(); }
 
@@ -227,6 +264,19 @@
     var t = 0;
     for (var i=0;i<CATS.length;i++) t += CATS[i].percent;
     return t;
+  }
+
+  /* Clamp a desired value for one category so the *overall* total
+     can never exceed 100% (and never drop below 0%). This is the
+     single choke point every input — the +/- buttons and the
+     typed-in field — goes through. */
+  function clampForCat(cat, desired){
+    var otherTotal = totalPercent() - cat.percent;
+    var maxAllowed = Math.max(0, MAX_P - otherTotal);
+    var v = Math.round(desired);
+    if (isNaN(v)) v = cat.percent;
+    v = Math.max(0, Math.min(maxAllowed, v));
+    return v;
   }
 
   function renderTotal(){
@@ -238,69 +288,70 @@
     else pill.classList.add('warn');
   }
 
-  function renderChart(){
-    var canvas = document.getElementById('chart');
-    var ctx = canvas.getContext('2d');
-    var dpr = window.devicePixelRatio || 1;
-    var size = 260;
-    canvas.width = size*dpr;
-    canvas.height = size*dpr;
-    canvas.style.width = size+"px";
-    canvas.style.height = size+"px";
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,size,size);
+  /* The jar is built once (one div per category, plus a hatched
+     "unallocated" filler on top). After that, every update just
+     resizes each segment's flex-grow and toggles its label — the
+     filler always takes up whatever share of 100% is still unspent,
+     so an under-filled jar visibly isn't full yet. */
+  function buildJar(){
+    var jar = document.getElementById('jar');
+    jar.innerHTML = '';
 
-    var cx = size/2, cy = size/2, r = size/2 - 10, inner = r*0.55;
-    var sum = 0;
-    for (var i=0;i<CATS.length;i++) sum += CATS[i].percent;
+    var empty = document.createElement('div');
+    empty.className = 'jar-empty';
+    empty.id = 'jarEmpty';
+    jar.appendChild(empty);
 
-    if (sum <= 0){
-      ctx.beginPath();
-      ctx.arc(cx,cy,r,0,Math.PI*2);
-      ctx.fillStyle = resolveColor('var(--surface-sunken)');
-      ctx.fill();
-      return;
-    }
+    CATS.forEach(function(cat){
+      var seg = document.createElement('div');
+      seg.className = 'jar-seg';
+      seg.setAttribute('data-id', cat.id);
+      seg.style.background = cat.color;
 
-    var start = -Math.PI/2;
-    for (var j=0;j<CATS.length;j++){
-      var cat = CATS[j];
-      if (cat.percent <= 0) continue;
-      var frac = cat.percent/sum;
-      var end = start + frac*Math.PI*2;
-      ctx.beginPath();
-      ctx.moveTo(cx,cy);
-      ctx.arc(cx,cy,r,start,end);
-      ctx.closePath();
-      ctx.fillStyle = resolveColor(cat.color);
-      ctx.fill();
-      start = end;
-    }
+      var label = document.createElement('span');
+      label.className = 'jar-seg-label';
+      seg.appendChild(label);
 
-    ctx.beginPath();
-    ctx.arc(cx,cy,inner,0,Math.PI*2);
-    ctx.fillStyle = resolveColor('var(--surface)');
-    ctx.fill();
+      jar.appendChild(seg);
+    });
+  }
 
-    var biggest = CATS.slice().sort(function(a,b){return b.percent-a.percent;})[0];
-    var label = biggest.custom ? (biggest.labelValue || biggest.placeholder) : biggest.label;
-    ctx.fillStyle = resolveColor('var(--text)');
-    ctx.textAlign = 'center';
-    ctx.font = "600 15px 'Inter', sans-serif";
-    ctx.fillText(Math.round(biggest.percent/sum*100)+"%", cx, cy-2);
-    ctx.fillStyle = resolveColor('var(--text-dim)');
-    ctx.font = "500 11px 'Inter', sans-serif";
-    ctx.fillText(label.length>14 ? label.slice(0,13)+'…' : label, cx, cy+14);
+  function renderJar(){
+    var jar = document.getElementById('jar');
+    var total = totalPercent();
+
+    document.getElementById('jarEmpty').style.flexGrow = Math.max(0, MAX_P - total);
+
+    var jarHeight = jar.clientHeight || 300;
+    var segs = jar.querySelectorAll('.jar-seg');
+    segs.forEach(function(seg){
+      var id = seg.getAttribute('data-id');
+      var cat = CATS.filter(function(c){return c.id===id;})[0];
+      seg.style.flexGrow = cat.percent;
+
+      var label = seg.querySelector('.jar-seg-label');
+      var pxHeight = (cat.percent/100) * jarHeight;
+      if (cat.percent > 0 && pxHeight > 20){
+        label.textContent = fmt(cat.percent) + "%";
+        label.style.opacity = '1';
+      } else {
+        label.style.opacity = '0';
+      }
+    });
   }
 
   function renderAll(){
     renderTotal();
-    renderChart();
+    renderJar();
     var rows = document.querySelectorAll('.cat-row');
     rows.forEach(function(row){
       var id = row.getAttribute('data-id');
       var cat = CATS.filter(function(c){return c.id===id;})[0];
-      row.querySelector('.val').textContent = fmt(cat.percent)+"%";
+      var input = row.querySelector('.val');
+      // Don't stomp on the value while the person is actively typing in it.
+      if (document.activeElement !== input){
+        input.value = fmt(cat.percent);
+      }
     });
   }
 
@@ -350,19 +401,38 @@
       minus.textContent = '−';
       minus.setAttribute('aria-label', 'Decrease ' + (cat.label||'Other') + ' percent');
       minus.addEventListener('click', function(){
-        cat.percent = Math.max(0, Math.round(cat.percent - STEP));
+        cat.percent = clampForCat(cat, cat.percent - STEP);
         renderAll();
       });
 
-      var val = document.createElement('div');
+      // Typed-in percentage field, in place of a plain read-only number.
+      var val = document.createElement('input');
       val.className = 'val';
+      val.type = 'text';
+      val.inputMode = 'numeric';
+      val.pattern = '[0-9]*';
+      val.setAttribute('aria-label', (cat.label||'Other') + ' percent');
+      val.value = fmt(cat.percent);
+
+      function commitTyped(){
+        var parsed = parseInt(val.value, 10);
+        cat.percent = clampForCat(cat, parsed);
+        renderAll();
+      }
+      val.addEventListener('change', commitTyped);
+      val.addEventListener('blur', commitTyped);
+      val.addEventListener('keydown', function(e){
+        if (e.key === 'Enter'){ commitTyped(); val.blur(); }
+      });
+      // Select-all on focus so typing a new number replaces the old one.
+      val.addEventListener('focus', function(){ val.select(); });
 
       var plus = document.createElement('button');
       plus.type = 'button';
       plus.textContent = '+';
       plus.setAttribute('aria-label', 'Increase ' + (cat.label||'Other') + ' percent');
       plus.addEventListener('click', function(){
-        cat.percent = Math.min(MAX_P, Math.round(cat.percent + STEP));
+        cat.percent = clampForCat(cat, cat.percent + STEP);
         renderAll();
       });
 
@@ -403,6 +473,7 @@
 
   window.addEventListener('hashchange', route);
 
+  buildJar();
   buildList();
   renderAll();
   route();
